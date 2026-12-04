@@ -1,0 +1,2 @@
+frame.number,frame.time_epoch,ip.src,ip.dst,tcp.dstport,http.request.method,http.host,http.request.uri,http.referer,http.content_type
+"4","1782920732.196711000","10.10.10.50","10.10.10.5","80","POST","intranet.local","/login",,"application/x-www-form-urlencoded"

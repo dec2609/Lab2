@@ -1,0 +1,23 @@
+﻿EvidenceID,IndicatorType,Indicator,Source,Timestamp,Confidence,Description
+E001,Suspicious MAC,de:ad:be:ef:00:01,ARP_Evidence.csv frames 58/59,epoch 1735000001.318001 / 1735000003.318001,High observation; medium attribution,Claims gateway 192.168.1.1; suspected ARP spoofing; attacker IP unknown
+E001,Context address,192.168.1.1,ARP_Evidence.csv,,High observation; not malicious IOC,Gateway claimed by two MACs
+E001,Context address,192.168.1.50,ARP_Evidence.csv,,High observation; not malicious IOC,ARP requester; context only
+E001,Context address,08:00:27:aa:bb:cc,ARP_Evidence.csv,,High observation; not malicious IOC,Legitimate gateway MAC per frame 2
+E001,Context address,08:00:27:11:22:33,ARP_Evidence.csv,,High observation; not malicious IOC,Requester MAC; context only
+E002,Cleartext authentication endpoint,intranet.local/login,HTTP_Evidence.csv frame 4,epoch 1782920732.196711,High observation,"10.10.10.50 -> 10.10.10.5:80; username admin; password excluded; lab context, not malicious host attribution"
+E003,Phishing domain,www[.]paypalaccountsloginn[.]myddns[.]com,Phishing_Evidence.csv frames 389/627,epoch 1561766579.845084,High,PayPal impersonation; POST login fields over HTTP; credentials excluded
+E003,Phishing destination IPv4,116.203.71.114,Phishing_Evidence.csv frame 627,epoch 1561766579.845084,High in historical capture,Public destination hosting observed phishing endpoint; not evidence of current ownership or C2
+E003,Context IPv4,10.6.29.101,Phishing_Evidence.csv frame 627,,High observation; context only,Source client; not attacker attribution
+E004,Suspicious executable,C:\Users\Usuario\Desktop\ALINA_mod.exe,Memory_Alina_CmdLine.txt,2019-09-21 12:07:04 UTC,Medium suspicion,Args: ALINA=...; process name ALINA_CJLXYJ.e; not a recovered executable hash
+E004,Context PID,1828 (PPID 628),Memory_PsList.csv,2019-09-21 12:07:04 UTC,High observation,2 threads; 47 handles; PPID not in PsList; PID alone is not reusable malicious IOC
+E004,Suspicious memory region,explorer.exe PID 1940 VPN 0x3300000,Memory_Malfind.csv,,Medium suspicion,Private PAGE_EXECUTE_READWRITE; injection candidate; not attributed to Alina
+E004,Suspicious memory region,SearchFilterHost PID 1128 VPN 0x660000,Memory_Malfind.csv,,Medium suspicion,Private PAGE_EXECUTE_READWRITE; injection candidate; not attributed to Alina
+E004,Suspicious memory region,SearchFilterHost PID 1128 VPN 0x620000,Memory_Malfind.csv,,Medium suspicion,Private PAGE_EXECUTE_READWRITE; injection candidate; not attributed to Alina
+E004,Context IPv4,192.168.56.101,Memory_NetScan.csv,,High observation; context only,Internal host; service ports do not establish C2 or reverse shell
+E005,Context autorun registry key,SOFTWARE\Microsoft\Windows\CurrentVersion\Run\Eraser,E005_Registry_RunKeys.txt,2015-03-25 14:57:31.833406 UTC,High observation; context only,"""C:\Program Files\Eraser\Eraser.exe"" /atRestart; legitimate autorun possible; key LastWrite is not value-specific creation time"
+E001,Evidence SHA256,545420A0BF771C87F3FFAAC964087AD66B6A478A61A5E0094304C31018D4B8EC,Chain_of_Custody.csv,,High; evidence identity only,sample_capture.pcap; not a malicious-file verdict
+E002,Evidence SHA256,30E3E0F3744A29E9B5AB982229E3AFC465447E6F80A66A63167AEBA3DA766695,Chain_of_Custody.csv,,High; evidence identity only,creds.pcap; not a malicious-file verdict
+E003,Evidence SHA256,833E30C89884B79459F7C287485D2D70631D51AB6615C26D7B43C338C6AA5933,Chain_of_Custody.csv,,High; evidence identity only,Unit42-pcaps.zip; not a malicious-file verdict
+E004,Evidence SHA256,4B275C6452BD170FE4612A6A30051B5D460EB522466479E66A3ACE4971A163E6,Chain_of_Custody.csv,,High; evidence identity only,alina1G.elf.tar.gz; not a malicious-file verdict
+E004,Extracted dump SHA256,568DECB053C3BB6FF585C70EF242606BEABBA87D6DC32F0E8AF7B5096A3E2D7D,Alina_Extracted_SHA256.csv,,High; evidence identity only,"alina1G.elf; 1,106,339,112 bytes; not executable hash"
+E005,Evidence E01 SHA256,E6365E44F1004252171ACB73E6779BE05277CBD57D09D7FEBED22D2463A956A9,Supplied current-session practical result,,Reported E01 verification,Only E01 reverified in Lab2; E02-E04 not rehashed

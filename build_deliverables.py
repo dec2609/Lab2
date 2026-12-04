@@ -7,6 +7,7 @@ from docx.shared import Cm, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.shared import RGBColor
 
 B=Path(__file__).resolve().parent
 def read(p):
@@ -266,6 +267,17 @@ para('Chưa dựng được chuỗi initial access → execution → C2 → exfi
 para('Kết luận: bài lab ghi nhận được dấu hiệu ARP bất thường, HTTP/phishing plaintext, tiến trình và vùng nhớ nghi vấn, cùng timeline đa nguồn. Kết luận dừng ở phạm vi evidence; hạn chế E005 hashing, môi trường khác đề, thiếu C2 và timestamp chưa đồng nhất được công bố rõ.')
 P[-1].append(('r','Tài liệu tham khảo / nguồn dataset: [1] https://github.com/animeshthube/network-traffic-analysis-wireshark ; [2] https://github.com/joshbrunty/CTF-training ; [3] https://github.com/PaloAltoNetworks/Unit42-Wireshark-tutorials ; [4] https://webdiis.unizar.es/~ricardo/dfrws-eu-25-workshop/ ; [5] GitHub Lab12 của nhóm: https://github.com/dec2609/Lab12 (NIST CFReDS, case Autopsy, PECmd). Đề bài: Lab2 (4).pdf, mục 4–6.'))
 
+# Student information is supplied by the student, never inferred from an account name.
+student=json.loads((B/'student_info.json').read_text(encoding='utf-8-sig'))
+P[0].insert(2,('m', [('Họ và tên',student['name']),('MSSV',student['student_id']),('Môn học',student['course']),('Lớp',student['class'])]))
+# Put recommendations and evidence limits on separate, clearly labelled paragraphs.
+for blocks in P:
+    for i,(kind,value) in enumerate(blocks):
+        if kind=='p' and value.startswith('Chưa dựng được chuỗi initial access'):
+            limit,recommendation=value.split(' Khuyến nghị ưu tiên: ',1)
+            blocks[i:i+1]=[('p','Giới hạn kết luận: '+limit),('p','Khuyến nghị ưu tiên: '+recommendation)]
+            break
+
 fonts={False:fitz.Font(fontfile='C:/Windows/Fonts/times.ttf'),True:fitz.Font(fontfile='C:/Windows/Fonts/timesbd.ttf')}
 pdf=fitz.open();doc=Document();sec=doc.sections[0]
 sec.page_width=Cm(21);sec.page_height=Cm(29.7)
@@ -275,6 +287,18 @@ style.paragraph_format.line_spacing=1.15;style.paragraph_format.space_after=Pt(5
 style.paragraph_format.alignment=WD_ALIGN_PARAGRAPH.JUSTIFY
 for n in ['Title','Heading 1','Heading 2']:
     doc.styles[n].font.name='Times New Roman';doc.styles[n].font.bold=True
+    doc.styles[n].font.color.rgb=RGBColor(0,0,0)
+    doc.styles[n].font.size=Pt(15 if n in ['Title','Heading 1'] else 13)
+    doc.styles[n].paragraph_format.space_before=Pt(0)
+    doc.styles[n].paragraph_format.space_after=Pt(6)
+    doc.styles[n].paragraph_format.alignment=WD_ALIGN_PARAGRAPH.LEFT
+def border(paragraph):
+    pr=paragraph._p.get_or_add_pPr();borders=OxmlElement('w:pBdr');bottom=OxmlElement('w:bottom')
+    for key,value in [('val','single'),('sz','5'),('space','3'),('color','777777')]:bottom.set(qn('w:'+key),value)
+    borders.append(bottom);pr.append(borders)
+header=sec.header.paragraphs[0];header.text='LAB 2  |  DIGITAL FORENSICS AND INCIDENT RESPONSE'
+for run in header.runs:run.font.name='Times New Roman';run.font.size=Pt(9)
+border(header)
 footer=sec.footer.paragraphs[0];footer.alignment=WD_ALIGN_PARAGRAPH.CENTER
 field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'PAGE');footer._p.append(field)
 
@@ -293,11 +317,13 @@ def wrap(s,font,size,width):
         out.append(line)
     return out
 
-maxys=[];figure=0
+maxys=[];figure=0;toc=[]
 for no,blocks in enumerate(P,1):
     pg=pdf.new_page(width=595.276,height=841.89);y=56.7
     pg.insert_font(fontname='TNR',fontfile='C:/Windows/Fonts/times.ttf')
     pg.insert_font(fontname='TNRB',fontfile='C:/Windows/Fonts/timesbd.ttf')
+    pg.insert_text((56.7,35),'LAB 2  |  DIGITAL FORENSICS AND INCIDENT RESPONSE',fontname='TNR',fontsize=8.5,color=(.3,.3,.3))
+    pg.draw_line((56.7,43),(538.5,43),color=(.5,.5,.5),width=.5)
     if no>1:doc.add_page_break()
     def text(s,size=13,bold=False,justify=True,after=6):
         global y
@@ -312,15 +338,35 @@ for no,blocks in enumerate(P,1):
         y+=after
     for kind,value in blocks:
         if kind=='h':
-            text(value,15,True,False,10);p=doc.add_paragraph();r=p.add_run(value);r.bold=True;r.font.size=Pt(15)
+            text(value,15,True,False,10)
+            pg.draw_line((56.7,y-5),(538.5,y-5),color=(.35,.35,.35),width=.65)
+            p=doc.add_paragraph(value,style='Heading 1');border(p);toc.append([1,value,no])
         elif kind in ['p','r']:
             bold=bool(re.match(r'^\d+\.',value)) and len(value)<100
             text(value,9.5 if kind=='r' else 13,bold,kind!='r' and not bold,5)
-            p=doc.add_paragraph(value)
+            p=doc.add_paragraph(value,style='Heading 2' if bold else 'Normal')
             if bold:
                 for run in p.runs:run.bold=True
+                pg.draw_line((56.7,y-2),(538.5,y-2),color=(.75,.75,.75),width=.35)
+                y+=3;toc.append([2,value,no]);border(p)
             if kind=='r':
                 for run in p.runs:run.font.size=Pt(9.5)
+        elif kind=='m':
+            mt=doc.add_table(rows=0,cols=2);mt.style='Table Grid'
+            for label,value in value:
+                h=23;x=56.7
+                for j,s in enumerate([label,value]):
+                    w=120 if j==0 else 361.8
+                    pg.draw_rect(fitz.Rect(x,y,x+w,y+h),color=(.55,.55,.55),fill=(.95,.95,.95) if j==0 else None,width=.4)
+                    pg.insert_text((x+6,y+16),s,fontname='TNRB' if j==0 else 'TNR',fontsize=13);x+=w
+                cells=mt.add_row().cells
+                for j,s in enumerate([label,value]):
+                    cells[j].text=s
+                    for p in cells[j].paragraphs:
+                        p.paragraph_format.space_after=Pt(2)
+                        for r in p.runs:r.bold=j==0
+                y+=h
+            y+=8
         elif kind=='t':
             head,data=value;data=[head]+data;tw=481.8;cw=[tw*.26,tw*.74] if len(head)==2 else [tw*.38,tw*.24,tw*.38]
             tabledoc=doc.add_table(rows=0,cols=len(head));tabledoc.style='Table Grid'
@@ -343,9 +389,11 @@ for no,blocks in enumerate(P,1):
             p=doc.add_paragraph();p.alignment=WD_ALIGN_PARAGRAPH.CENTER;p.add_run().add_picture(str(path),height=Pt(h))
             p=doc.add_paragraph(cap);p.alignment=WD_ALIGN_PARAGRAPH.CENTER
             for run in p.runs:run.font.size=Pt(10)
-    pg.insert_text((285,813),str(no),fontname='TNR',fontsize=10)
+    pg.draw_line((56.7,798),(538.5,798),color=(.6,.6,.6),width=.4)
+    pg.insert_text((280,813),f'{no} / 8',fontname='TNR',fontsize=10)
     maxys.append(round(y,1))
     if y>790: raise RuntimeError(f'Page {no} overflow: y={y}')
 pdf.set_metadata({'title':'Lab 2 – Digital Forensics and Incident Response','subject':'Independent public datasets; evidence-based practical report','keywords':'DFIR, Lab2, ARP, phishing, Volatility, timeline'})
+pdf.set_toc(toc)
 pdf.save(B/'Lab2_Writeup.pdf',garbage=4,deflate=True);doc.save(B/'Lab2_Writeup.docx')
 print(json.dumps({'pages':len(P),'screenshots':len(mapping),'page_bottoms':maxys},ensure_ascii=False))
